@@ -49,6 +49,11 @@ SkinnedMeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 3
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -71,9 +76,11 @@ SkinnedMeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
   m_UpdateWhenOffscreen: 0
@@ -101,7 +108,6 @@ GameObject:
   - component: {fileID: 7074040858194985919}
   - component: {fileID: 2819613521259261583}
   - component: {fileID: 67814622721442960}
-  - component: {fileID: 7805774017430936207}
   - component: {fileID: 3958357336287095887}
   - component: {fileID: 1884277551530821658}
   - component: {fileID: 7267599660100353506}
@@ -161,10 +167,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1073052173604193199}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 5
-  m_Drag: 5
-  m_AngularDrag: 0.05
+  m_LinearDamping: 5
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -197,40 +203,6 @@ MonoBehaviour:
   moveSpeed: 10
   jumpForce: 7
   isTouchingCeiling: 0
---- !u!114 &7805774017430936207
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1073052173604193199}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3c72d90a075aed46908037bcebd6402, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  currentState: 0
-  previousState: 0
-  playerMovement: {fileID: 0}
-  rb: {fileID: 0}
-  sphereCollider: {fileID: 0}
-  originalScale: {x: 0, y: 0, z: 0}
-  solidSFX: {fileID: 8300000, guid: d1bb40254ac940a479e9dc701701af21, type: 3}
-  liquidSFX: {fileID: 8300000, guid: 32b9030545759c04bbcbd8516c803cea, type: 3}
-  gasSFX: {fileID: 8300000, guid: 934f7c0eeafa6ee4296aa2907cfb07a1, type: 3}
-  cooldownTime: 1
-  solidEffect: {fileID: 9204291266847667607}
-  liquidEffect: {fileID: 4845761502490064309}
-  gasEffect: {fileID: 4359355801717565152}
-  solidSpeed: 5
-  liquidSpeed: 8
-  gasSpeed: 3
-  gasVolume: 1
-  gasMass: 1
-  acceleration: 20
-  solidJump: 7
-  gasFloatForce: 5
-  isBeingBlown: 0
 --- !u!114 &3958357336287095887
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -248,7 +220,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 4cc48b43cb73b6c4fb84203a78591121, type: 2}
   - {fileID: 2100000, guid: d70529bc1263af045bd7619d22c55040, type: 2}
   materialIndex: 0
-  slimeMorph: {fileID: 7805774017430936207}
+  slimeMorph: {fileID: 0}
 --- !u!114 &1884277551530821658
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279,6 +251,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
   m_Volume: 0.15
   m_Pitch: 1
@@ -366,7 +339,7 @@ AudioSource:
     m_RotationOrder: 4
 --- !u!95 &462315525068098890
 Animator:
-  serializedVersion: 5
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -380,6 +353,7 @@ Animator:
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
   m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
@@ -649,11 +623,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7377f38a94f13bd43924090d4a77f29e, type: 3}
---- !u!198 &4845761502490064309 stripped
-ParticleSystem:
-  m_CorrespondingSourceObject: {fileID: 7022268795503775818, guid: 7377f38a94f13bd43924090d4a77f29e, type: 3}
-  m_PrefabInstance: {fileID: 2471216335749572095}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4845761502490064314 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7022268795503775813, guid: 7377f38a94f13bd43924090d4a77f29e, type: 3}
@@ -732,11 +701,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 924e772d99fea934f8c7dff7c622e78a, type: 3}
---- !u!198 &4359355801717565152 stripped
-ParticleSystem:
-  m_CorrespondingSourceObject: {fileID: 5601036089067188820, guid: 924e772d99fea934f8c7dff7c622e78a, type: 3}
-  m_PrefabInstance: {fileID: 8198077051032818868}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4359355801717565167 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5601036089067188827, guid: 924e772d99fea934f8c7dff7c622e78a, type: 3}
@@ -815,11 +779,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9790383d97594f049aecba8cf470e3b7, type: 3}
---- !u!198 &9204291266847667607 stripped
-ParticleSystem:
-  m_CorrespondingSourceObject: {fileID: 74078499623404260, guid: 9790383d97594f049aecba8cf470e3b7, type: 3}
-  m_PrefabInstance: {fileID: 9131919215377479539}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &9204291266847667608 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 74078499623404267, guid: 9790383d97594f049aecba8cf470e3b7, type: 3}
