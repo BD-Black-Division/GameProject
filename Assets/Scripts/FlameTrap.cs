@@ -1,6 +1,5 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
+using System.Collections;
 
 public class FlameTrap : MonoBehaviour
 {
@@ -9,19 +8,44 @@ public class FlameTrap : MonoBehaviour
     public float cooldownTime = 2f;
 
     public ParticleSystem flameEffect;
+
     private Collider flameCollider;
     private bool isActive = false;
+    private Coroutine flameRoutine;
 
-    void Start()
+    private void Awake()
     {
         flameCollider = GetComponent<Collider>();
+
         if (flameCollider != null)
         {
             flameCollider.isTrigger = true;
             flameCollider.enabled = false;
         }
 
-        StartCoroutine(FlameLoop());
+        if (flameEffect != null)
+        {
+            flameEffect.Stop(
+                true,
+                ParticleSystemStopBehavior.StopEmittingAndClear
+            );
+        }
+    }
+
+    private void OnEnable()
+    {
+        flameRoutine = StartCoroutine(FlameLoop());
+    }
+
+    private void OnDisable()
+    {
+        if (flameRoutine != null)
+        {
+            StopCoroutine(flameRoutine);
+            flameRoutine = null;
+        }
+
+        DeactivateFlame();
     }
 
     private IEnumerator FlameLoop()
@@ -29,24 +53,40 @@ public class FlameTrap : MonoBehaviour
         while (true)
         {
             ActivateFlame();
+
             yield return new WaitForSeconds(activeTime);
+
             DeactivateFlame();
+
             yield return new WaitForSeconds(cooldownTime);
         }
     }
 
-    void ActivateFlame()
+    private void ActivateFlame()
     {
         isActive = true;
-        if (flameEffect != null) flameEffect.Play();
-        if (flameCollider != null) flameCollider.enabled = true;
+
+        if (flameEffect != null)
+            flameEffect.Play();
+
+        if (flameCollider != null)
+            flameCollider.enabled = true;
     }
 
-    void DeactivateFlame()
+    private void DeactivateFlame()
     {
         isActive = false;
-        if (flameEffect != null) flameEffect.Stop();
-        if (flameCollider != null) flameCollider.enabled = false;
+
+        if (flameEffect != null)
+        {
+            flameEffect.Stop(
+                true,
+                ParticleSystemStopBehavior.StopEmittingAndClear
+            );
+        }
+
+        if (flameCollider != null)
+            flameCollider.enabled = false;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -54,10 +94,9 @@ public class FlameTrap : MonoBehaviour
         if (isActive && other.CompareTag("Player"))
         {
             UIManager playerHealth = other.GetComponent<UIManager>();
+
             if (playerHealth != null)
-            {
                 playerHealth.TakeDamage(damage);
-            }
         }
     }
 }

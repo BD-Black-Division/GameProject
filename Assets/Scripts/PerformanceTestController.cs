@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -11,7 +10,8 @@ public class PerformanceTestController : MonoBehaviour
     [SerializeField] private KeyCode postProcessKey = KeyCode.F4;
     [SerializeField] private KeyCode cpuTestKey = KeyCode.F5;
     [SerializeField] private KeyCode animationTestKey = KeyCode.F6;
-    [SerializeField] private KeyCode resetKey = KeyCode.F7;
+    [SerializeField] private KeyCode occlusionCullingKey = KeyCode.F7;
+    [SerializeField] private KeyCode resetKey = KeyCode.F8;
 
     [Header("Animation Test")]
     [Tooltip("GameObject หลักที่เก็บ Slime ที่ต้องการทดสอบ")]
@@ -61,6 +61,13 @@ public class PerformanceTestController : MonoBehaviour
     private Volume[] volumes;
     private bool[] originalVolumeStates;
     private bool postProcessChanged;
+
+    [Header("Occlusion Culling Test")]
+    private Camera[] occlusionCullingCameras;
+    private bool[] originalOcclusionCullingStates;
+    private bool occlusionCullingDisabled;
+
+    public bool IsOcclusionCullingOff => occlusionCullingDisabled;
 
     public float CurrentRenderScale =>
         urpAsset != null ? urpAsset.renderScale : -1f;
@@ -114,6 +121,21 @@ public class PerformanceTestController : MonoBehaviour
             originalVolumeStates[i] = volumes[i].enabled;
         }
 
+        // Cache cameras and their original Occlusion Culling settings
+        occlusionCullingCameras = FindObjectsByType<Camera>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+
+        originalOcclusionCullingStates =
+            new bool[occlusionCullingCameras.Length];
+
+        for (int i = 0; i < occlusionCullingCameras.Length; i++)
+        {
+            originalOcclusionCullingStates[i] =
+                occlusionCullingCameras[i].useOcclusionCulling;
+        }
+
         FindCPUTestScripts();
     }
 
@@ -132,9 +154,12 @@ public class PerformanceTestController : MonoBehaviour
 
         if (Input.GetKeyDown(cpuTestKey))
             ToggleCPUTest();
-        
+
         if (Input.GetKeyDown(animationTestKey))
             ToggleAnimationTest();
+
+        if (Input.GetKeyDown(occlusionCullingKey))
+            ToggleOcclusionCulling();
 
         if (Input.GetKeyDown(resetKey))
             ResetAll();
@@ -227,7 +252,38 @@ public class PerformanceTestController : MonoBehaviour
         );
     }
 
-    // F6: Restore everything
+    // F7: Toggle Occlusion Culling
+    private void ToggleOcclusionCulling()
+    {
+        Camera[] cameras = FindObjectsByType<Camera>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+
+        if (cameras.Length == 0)
+        {
+            Debug.LogWarning("No Camera found.");
+            return;
+        }
+
+        occlusionCullingDisabled = !occlusionCullingDisabled;
+
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] == null)
+                continue;
+
+            cameras[i].useOcclusionCulling =
+                !occlusionCullingDisabled;
+        }
+
+        Debug.Log(
+            "Occlusion Culling: " +
+            (occlusionCullingDisabled ? "OFF" : "ON")
+        );
+    }
+
+    // F8: Restore everything
     public void ResetAll()
     {
         if (urpAsset != null)
@@ -273,6 +329,19 @@ public class PerformanceTestController : MonoBehaviour
                 }
             }
         }
+
+        Camera[] cameras = FindObjectsByType<Camera>(
+    FindObjectsInactive.Include,
+    FindObjectsSortMode.None
+);
+
+        foreach (Camera cam in cameras)
+        {
+            if (cam != null)
+                cam.useOcclusionCulling = true;
+        }
+
+        occlusionCullingDisabled = false;
 
         renderScaleChanged = false;
         shadowsChanged = false;

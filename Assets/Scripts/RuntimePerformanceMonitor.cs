@@ -1,5 +1,11 @@
 using UnityEngine;
 using Unity.Profiling;
+using UnityEngine.SceneManagement;
+using System;
+
+#if !UNITY_WEBGL
+using System.Diagnostics;
+#endif
 
 public class RuntimePerformanceMonitor : MonoBehaviour
 {
@@ -14,14 +20,26 @@ public class RuntimePerformanceMonitor : MonoBehaviour
     [Header("Monitor Settings")]
     [SerializeField] private float refreshRate = 0.25f;
 
+    [Header("Scene Settings")]
+    [SerializeField] private string scene1Name = "Level1";
+    [SerializeField] private string scene2Name = "Level2";
+
     // Frame Timing
     private FrameTiming[] frameTimings = new FrameTiming[1];
 
     private float frameTime;
     private float fps;
+    private float cpuUsage;
     private float mainThreadTime;
     private float renderThreadTime;
     private float gpuTime;
+
+    // CPU Measurement
+#if !UNITY_WEBGL
+    private Process currentProcess;
+    private TimeSpan previousCPUTime;
+    private float previousCPUCheckTime;
+#endif
 
     // Rendering Statistics
     private ProfilerRecorder batchesRecorder;
@@ -37,12 +55,12 @@ public class RuntimePerformanceMonitor : MonoBehaviour
     private GUIStyle titleStyle;
     private GUIStyle textStyle;
     private GUIStyle valueStyle;
+    private GUIStyle buttonStyle;
 
     private bool stylesInitialized;
 
     private void OnEnable()
     {
-        // Start rendering statistics
         batchesRecorder = ProfilerRecorder.StartNew(
             ProfilerCategory.Render,
             "Batches Count",
@@ -54,12 +72,27 @@ public class RuntimePerformanceMonitor : MonoBehaviour
             "SetPass Calls Count",
             1
         );
+
+#if !UNITY_WEBGL
+        currentProcess = Process.GetCurrentProcess();
+
+        previousCPUTime = currentProcess.TotalProcessorTime;
+        previousCPUCheckTime = Time.realtimeSinceStartup;
+#endif
     }
 
     private void OnDisable()
     {
         batchesRecorder.Dispose();
         setPassRecorder.Dispose();
+
+#if !UNITY_WEBGL
+        if (currentProcess != null)
+        {
+            currentProcess.Dispose();
+            currentProcess = null;
+        }
+#endif
     }
 
     private void Update()
@@ -110,12 +143,15 @@ public class RuntimePerformanceMonitor : MonoBehaviour
                 (float)timing.gpuFrameTime;
         }
 
-        // Refresh rendering statistics
+        // Refresh statistics
         refreshTimer += Time.unscaledDeltaTime;
 
         if (refreshTimer >= refreshRate)
         {
             refreshTimer = 0f;
+
+            // CPU Usage
+            UpdateCPUUsage();
 
             if (batchesRecorder.Valid)
                 batches = batchesRecorder.LastValue;
@@ -125,6 +161,59 @@ public class RuntimePerformanceMonitor : MonoBehaviour
         }
 
 #endif
+    }
+
+    // CPU Usage Measurement
+    private void UpdateCPUUsage()
+    {
+#if !UNITY_WEBGL
+
+        if (currentProcess == null)
+            return;
+
+        float currentTime = Time.realtimeSinceStartup;
+
+        float elapsedTime =
+            currentTime - previousCPUCheckTime;
+
+        if (elapsedTime <= 0f)
+            return;
+
+        TimeSpan currentCPUTime =
+            currentProcess.TotalProcessorTime;
+
+        double cpuTimeUsed =
+            (currentCPUTime - previousCPUTime).TotalSeconds;
+
+        // Normalize CPU usage by logical processor count
+        cpuUsage = (float)(
+            cpuTimeUsed /
+            elapsedTime /
+            Environment.ProcessorCount *
+            100.0
+        );
+
+        cpuUsage = Mathf.Clamp(cpuUsage, 0f, 100f);
+
+        previousCPUTime = currentCPUTime;
+        previousCPUCheckTime = currentTime;
+
+#endif
+    }
+
+    // Scene Switching
+    private void LoadScene(string sceneName)
+    {
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            UnityEngine.Debug.LogWarning(
+                "Scene not found in Build Settings: " + sceneName
+            );
+
+            return;
+        }
+
+        SceneManager.LoadScene(sceneName);
     }
 
     private void OnGUI()
@@ -137,7 +226,7 @@ public class RuntimePerformanceMonitor : MonoBehaviour
         InitializeStyles();
 
         float panelWidth = 310f;
-        float panelHeight = 440f;
+        float panelHeight = 750f;
 
         Rect panelRect = new Rect(
             10f,
@@ -162,16 +251,46 @@ public class RuntimePerformanceMonitor : MonoBehaviour
             textStyle
         );
 
+        GUILayout.Space(10f);
+
+        // Scene Switcher
+        GUILayout.Label("SCENE SWITCHER", titleStyle);
+
+        GUILayout.BeginHorizontal();
+
+        if (GUILayout.Button("Level 1", buttonStyle))
+        {
+            LoadScene(scene1Name);
+        }
+
+        if (GUILayout.Button("Level2", buttonStyle))
+        {
+            LoadScene(scene2Name);
+        }
+
+        GUILayout.EndHorizontal();
+
         GUILayout.Space(12f);
+
+        // Performance Metrics
+        GUILayout.Label("PERFORMANCE", titleStyle);
 
         DrawMetric("Frame", frameTime, "ms");
         DrawMetric("FPS", fps, "");
+
+#if !UNITY_WEBGL
+        DrawMetric("CPU Usage", cpuUsage, "%");
+#else
+        DrawStatus("CPU Usage", "N/A");
+#endif
+
         DrawMetric("Main Thread", mainThreadTime, "ms");
         DrawMetric("Render Thread", renderThreadTime, "ms");
         DrawMetric("GPU", gpuTime, "ms");
 
         GUILayout.Space(12f);
 
+        // Rendering Statistics
         GUILayout.Label(
             "RENDERING STATISTICS",
             titleStyle
@@ -179,6 +298,8 @@ public class RuntimePerformanceMonitor : MonoBehaviour
 
         DrawInteger("Batches", batches);
         DrawInteger("SetPass Calls", setPassCalls);
+
+        // Active Tests
         DrawTestStatus();
 
         GUILayout.FlexibleSpace();
@@ -189,16 +310,24 @@ public class RuntimePerformanceMonitor : MonoBehaviour
         );
 
         GUILayout.Label(
-    "F1 - Toggle Monitor",
-    textStyle
-);
-
-        GUILayout.Label(
-            "F6 - Toggle Animation | F7 - Reset",
+            "F2 - Render Scale | F3 - Shadows",
             textStyle
         );
-        
-        GUILayout.Space(12f);
+
+        GUILayout.Label(
+            "F4 - Post-processing | F5 - CPU Test",
+            textStyle
+        );
+
+        GUILayout.Label(
+            "F6 - Animation | F7 - Occlusion Culling",
+            textStyle
+        );
+
+        GUILayout.Label(
+            "F8 - Reset All Tests",
+            textStyle
+        );
 
         GUILayout.EndArea();
 
@@ -272,6 +401,11 @@ public class RuntimePerformanceMonitor : MonoBehaviour
         valueStyle.fontStyle = FontStyle.Bold;
         valueStyle.alignment = TextAnchor.MiddleRight;
 
+        buttonStyle = new GUIStyle(GUI.skin.button);
+
+        buttonStyle.fontSize = 13;
+        buttonStyle.fontStyle = FontStyle.Bold;
+
         stylesInitialized = true;
     }
 
@@ -284,7 +418,6 @@ public class RuntimePerformanceMonitor : MonoBehaviour
 
         return texture;
     }
-
 
     private void DrawTestStatus()
     {
@@ -321,12 +454,20 @@ public class RuntimePerformanceMonitor : MonoBehaviour
         );
 
         DrawStatus(
-    "Animation",
-    testController.IsAnimationOff ? "OFF" : "ON");
+            "Animation",
+            testController.IsAnimationOff ? "OFF" : "ON"
+        );
 
+        DrawStatus(
+            "Occlusion Culling",
+            testController.IsOcclusionCullingOff ? "OFF" : "ON"
+        );
     }
 
-    private void DrawStatus(string label, string status)
+    private void DrawStatus(
+        string label,
+        string status
+    )
     {
         GUILayout.BeginHorizontal();
 
@@ -338,5 +479,4 @@ public class RuntimePerformanceMonitor : MonoBehaviour
 
         GUILayout.EndHorizontal();
     }
-
 }
